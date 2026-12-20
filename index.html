@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Khozama — Shine Nurssery</title>
+  <style>
+    /* ============================================================
+       1. DESIGN VARIABLES — Change colors, sizes, and radii here
+       ============================================================ */
+    :root {
+      /* Brand Colors */
+      --color-primary: #b9e2f5;        /* Baby blue main color */
+      --color-primary-dark: #4a8cb0;   /* Deeper blue for readable text & focus */
+      --color-primary-deep: #1e3f54;   /* High-contrast navy-blue for body text */
+      --color-accent: #f9d5e5;         /* Baby pink accent color */
+      --color-accent-strong: #d47a9e;  /* Deeper pink for subtle highlights */
+
+      /* Surface & Neutral Colors */
+      --color-page-bg: #eef4f7;
+      --color-card-bg: #ffffff;
+      --color-surface-edge: rgba(255, 255, 255, 0.85);
+      --color-text-muted: #5a7280;
+      --color-icon-active: #1e3f54;
+      --color-icon-disabled: #c5d1d8;
+
+      /* Shadows & Light Sheen */
+      --shadow-card: 0 22px 45px -12px rgba(30, 63, 84, 0.22),
+                     0 8px 18px -6px rgba(30, 63, 84, 0.12);
+      --shadow-button: 0 6px 18px -4px rgba(30, 63, 84, 0.18);
+
+      /* Real Bank Card Dimensions (ISO/IEC 7810 ID-1) */
+      --card-width: 85.6mm;
+      --card-height: 54mm;
+      --card-radius: 3.18mm;
+      --photo-radius: 3mm;
+
+      /* Spacing */
+      --space-xs: 1.5mm;
+      --space-sm: 2.5mm;
+      --space-md: 4mm;
+      --space-lg: 5.5mm;
+      --tap-target: 44px;
+
+      /* Typography */
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                   Helvetica, Arial, sans-serif;
+      --text-name: 4.4mm;
+      --text-role: 2.35mm;
+      --text-org: 2.15mm;
+      --text-label: 1.65mm;
+      --text-value: 2.65mm;
+
+      /* Motion */
+      --tilt-max: 7deg;
+      --transition-settle: 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* ============================================================
+       2. BASE & PAGE LAYOUT (Mobile-first)
+       ============================================================ */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      font-family: var(--font-sans);
+      color: var(--color-primary-deep);
+      background:
+        radial-gradient(circle at 20% 20%, rgba(185, 226, 245, 0.55), transparent 48%),
+        radial-gradient(circle at 80% 80%, rgba(249, 213, 229, 0.55), transparent 48%),
+        var(--color-page-bg);
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      padding: 24px 16px;
+    }
+
+    .scene {
+      perspective: 900px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+
+    /* ============================================================
+       3. THE IDENTITY CARD (Physical object feel)
+       ============================================================ */
+    .card {
+      position: relative;
+      width: var(--card-width);
+      height: var(--card-height);
+      border-radius: var(--card-radius);
+      background:
+        linear-gradient(135deg,
+          rgba(255, 255, 255, 0.96) 0%,
+          rgba(235, 247, 253, 0.94) 55%,
+          rgba(253, 236, 244, 0.95) 100%);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 34mm 1fr;
+      gap: var(--space-md);
+      padding: var(--space-md);
+      transform-style: preserve-3d;
+      transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transition: transform var(--transition-settle), box-shadow var(--transition-settle);
+      border: 0.3mm solid rgba(255, 255, 255, 0.9);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* Thin lighter top-left edge where light catches the card */
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 0.35mm;
+      background: linear-gradient(135deg,
+        var(--color-surface-edge) 0%,
+        rgba(255, 255, 255, 0.25) 40%,
+        rgba(212, 122, 158, 0.25) 100%);
+      -webkit-mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+              mask-composite: exclude;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* Faint sheen of light moving across the surface */
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        circle at var(--mx, 28%) var(--my, 20%),
+        rgba(255, 255, 255, 0.55) 0%,
+        rgba(255, 255, 255, 0.12) 32%,
+        transparent 62%
+      );
+      pointer-events: none;
+      z-index: 2;
+      transition: opacity 250ms ease;
+    }
+
+    /* Subtle baby-blue & baby-pink top accent stripe */
+    .card-accent {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1.6mm;
+      background: linear-gradient(90deg, var(--color-primary) 0%, var(--color-accent) 100%);
+      z-index: 1;
+    }
+
+    /* ============================================================
+       4. LEFT COLUMN: Photo + Name + Title + Organisation
+       ============================================================ */
+    .card-left {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding-top: 1.2mm;
+    }
+
+    .photo-wrap {
+      width: 23mm;
+      height: 23mm;
+      border-radius: var(--photo-radius);
+      overflow: hidden;
+      background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+      box-shadow: 0 2mm 4mm rgba(30, 63, 84, 0.14);
+      border: 0.6mm solid #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: var(--space-sm);
+      flex-shrink: 0;
+    }
+
+    .photo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Initials fallback circle if photo fails to load */
+    .photo-fallback {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--color-primary-dark), var(--color-accent-strong));
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 9mm;
+      letter-spacing: 0.04em;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    .photo-wrap.is-fallback img {
+      display: none;
+    }
+
+    .photo-wrap.is-fallback .photo-fallback {
+      display: flex;
+    }
+
+    .name {
+      font-size: var(--text-name);
+      font-weight: 800;
+      line-height: 1.12;
+      color: var(--color-primary-deep);
+      letter-spacing: -0.01em;
+    }
+
+    .role {
+      font-size: var(--text-role);
+      font-weight: 600;
+      color: var(--color-primary-dark);
+      margin-top: 0.9mm;
+      line-height: 1.2;
+    }
+
+    .org {
+      font-size: var(--text-org);
+      font-weight: 500;
+      color: var(--color-text-muted);
+      margin-top: 0.4mm;
+      line-height: 1.2;
+    }
+
+    /* ============================================================
+       5. RIGHT COLUMN: Contact Info + Social Icons
+       ============================================================ */
+    .card-right {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 2mm 0 0.5mm 3mm;
+      border-left: 0.35mm solid rgba(74, 140, 176, 0.22);
+      min-width: 0;
+    }
+
+    .details {
+      display: flex;
+      flex-direction: column;
+      gap: 2.2mm;
+    }
+
+    .detail-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3mm;
+      min-width: 0;
+    }
+
+    .detail-label {
+      font-size: var(--text-label);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--color-accent-strong);
+    }
+
+    .detail-value,
+    .detail-link {
+      font-size: var(--text-value);
+      font-weight: 600;
+      color: var(--color-primary-deep);
+      line-height: 1.22;
+      text-decoration: none;
+      word-break: break-word;
+    }
+
+    .detail-link {
+      position: relative;
+      display: inline-block;
+      border-radius: 1mm;
+      transition: color 180ms ease;
+    }
+
+    .detail-link:hover {
+      color: var(--color-primary-dark);
+      text-decoration: underline;
+    }
+
+    /* Social icons row */
+    .socials {
+      display: flex;
+      align-items: center;
+      gap: 2.5mm;
+      margin-top: 2mm;
+    }
+
+    .social-item {
+      width: 5.5mm;
+      height: 5.5mm;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 1.2mm;
+      color: var(--color-icon-active);
+      text-decoration: none;
+      transition: transform 160ms ease, color 160ms ease;
+    }
+
+    .social-item svg {
+      width: 4.1mm;
+      height: 4.1mm;
+      display: block;
+    }
+
+    a.social-item:hover {
+      color: var(--color-primary-dark);
+      transform: translateY(-0.4mm);
+    }
+
+    .social-item.is-disabled {
+      color: var(--color-icon-disabled);
+      cursor: default;
+      pointer-events: none;
+    }
+
+    /* ============================================================
+       6. PRINT BUTTON & ACCESSIBILITY
+       ============================================================ */
+    .print-btn {
+      appearance: none;
+      border: 1px solid rgba(74, 140, 176, 0.35);
+      background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+      color: var(--color-primary-deep);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      padding: 12px 26px;
+      min-height: var(--tap-target);
+      min-width: var(--tap-target);
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: var(--shadow-button);
+      transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+
+    .print-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px -6px rgba(30, 63, 84, 0.25);
+    }
+
+    .print-btn:active {
+      transform: translateY(0);
+    }
+
+    /* Visible focus outline for keyboard users */
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2.5px solid var(--color-primary-dark);
+      outline-offset: 2px;
+    }
+
+    /* ============================================================
+       7. MOBILE SCALE & 44px TAP TARGETS
+       On small screens held upright, keep the card comfortably
+       readable and ensure every link has >= 44x44px tap area.
+       ============================================================ */
+    @media screen and (max-width: 480px) {
+      .card {
+        transform: scale(0.96);
+        transform-origin: center;
+      }
+
+      /* Expand clickable hit area without altering visual card layout */
+      .detail-link::after {
+        content: "";
+        position: absolute;
+        inset: -12px -8px;
+        min-height: var(--tap-target);
+      }
+
+      a.social-item {
+        position: relative;
+      }
+
+      a.social-item::after {
+        content: "";
+        position: absolute;
+        inset: -12px;
+        min-width: var(--tap-target);
+        min-height: var(--tap-target);
+      }
+    }
+
+    /* ============================================================
+       8. REDUCED MOTION — Disable card tilt if user prefers
+       ============================================================ */
+    @media (prefers-reduced-motion: reduce) {
+      .card {
+        transform: none !important;
+        transition: none !important;
+      }
+      .card::after {
+        transition: none !important;
+      }
+    }
+
+    /* ============================================================
+       9. PRINT STYLES — Print ONLY the card at true 85.6 × 54 mm
+       ============================================================ */
+    @media print {
+      @page {
+        size: 85.6mm 54mm;
+        margin: 0;
+      }
+
+      html, body {
+        width: 85.6mm;
+        height: 54mm;
+        margin: 0;
+        padding: 0;
+        background: none;
+        display: block;
+      }
+
+      .scene {
+        display: block;
+        width: 85.6mm;
+        height: 54mm;
+        perspective: none;
+      }
+
+      .card {
+        width: 85.6mm;
+        height: 54mm;
+        margin: 0;
+        box-shadow: none;
+        border: none;
+        transform: none !important;
+        page-break-inside: avoid;
+      }
+
+      .card::after {
+        display: none;
+      }
+
+      .print-btn {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="scene">
+    <article class="card" id="idCard" aria-label="Identity card for Khozama, Head Manager at Shine Nurssery">
+      <!-- Top decorative baby-blue to baby-pink stripe -->
+      <div class="card-accent" aria-hidden="true"></div>
+
+      <!-- LEFT COLUMN: Photo, Full Name, Title, Organisation -->
+      <div class="card-left">
+        <div class="photo-wrap" id="photoWrap">
+          <!-- Converted from your GitHub link to the raw image URL -->
+          <img
+            id="profilePhoto"
+            src="https://raw.githubusercontent.com/khouzamasaleh-droid/id-logo/main/60091dc839c863a6f9e0ae01ca9991b9.jpg"
+            alt="Portrait photo of Khozama"
+            loading="eager"
+          >
+          <!-- Initials shown automatically if the photo cannot load -->
+          <div class="photo-fallback" aria-hidden="true">K</div>
+        </div>
+
+        <h1 class="name">Khozama</h1>
+        <p class="role">Head Manager</p>
+        <p class="org">Shine Nurssery</p>
+      </div>
+
+      <!-- RIGHT COLUMN: Phone (WhatsApp), Email, City, Social Icons -->
+      <div class="card-right">
+        <div class="details">
+          <div class="detail-item">
+            <span class="detail-label">Phone / WhatsApp</span>
+            <!-- Opens WhatsApp chat directly -->
+            <a
+              class="detail-link"
+              href="https://wa.me/96599393843"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Message Khozama on WhatsApp at 0096599393843"
+            >0096599393843</a>
+          </div>
+
+          <div class="detail-item">
+            <span class="detail-label">Email</span>
+            <!-- Opens default email client -->
+            <a
+              class="detail-link"
+              href="mailto:khouzamasaleh@gmail.com"
+              aria-label="Email Khozama at khouzamasaleh@gmail.com"
+            >khouzamasaleh@gmail.com</a>
+          </div>
+
+          <div class="detail-item">
+            <span class="detail-label">Location</span>
+            <span class="detail-value">Kuwait, Kuwait City</span>
+          </div>
+        </div>
+
+        <!-- SOCIAL ICONS: Add an href inside an <a> tag to activate any icon -->
+        <div class="socials" aria-label="Social media accounts">
+          <!-- CV icon -->
+          <a
+            class="social-item"
+            href="https://share.gemini.google/42yio28vxnJN"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open Khozama's CV"
+            title="Open CV"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M14 2H6A2 2 0 0 0 4 4V20A2 2 0 0 0 6 22H18A2 2 0 0 0 20 20V8L14 2M13 3.5L18.5 9H13V3.5M8 12H16V13.5H8V12M8 15H16V16.5H8V15M8 18H13V19.5H8V18Z"/>
+            </svg>
+          </a>
+
+          <!-- Instagram (not provided — greyed out) -->
+          <span class="social-item is-disabled" aria-label="Instagram not provided" aria-disabled="true" title="Instagram">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M7.8 2H16.2C19.4 2 22 4.6 22 7.8V16.2A5.8 5.8 0 0 1 16.2 22H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2M7.6 4A3.6 3.6 0 0 0 4 7.6V16.4C4 18.39 5.61 20 7.6 20H16.4A3.6 3.6 0 0 0 20 16.4V7.6C20 5.61 18.39 4 16.4 4H7.6M17.25 5.5A1.25 1.25 0 0 1 18.5 6.75A1.25 1.25 0 0 1 17.25 8A1.25 1.25 0 0 1 16 6.75A1.25 1.25 0 0 1 17.25 5.5M12 7A5 5 0 0 1 17 12A5 5 0 0 1 12 17A5 5 0 0 1 7 12A5 5 0 0 1 12 7M12 9A3 3 0 0 0 9 12A3 3 0 0 0 12 15A3 3 0 0 0 15 12A3 3 0 0 0 12 9Z"/>
+            </svg>
+          </span>
+
+          <!-- Facebook (not provided — greyed out) -->
+          <span class="social-item is-disabled" aria-label="Facebook not provided" aria-disabled="true" title="Facebook">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2.04C6.5 2.04 2 6.53 2 12.06C2 17.06 5.66 21.21 10.44 21.96V14.96H7.9V12.06H10.44V9.85C10.44 7.34 11.93 5.96 14.22 5.96C15.31 5.96 16.45 6.15 16.45 6.15V8.62H15.19C13.95 8.62 13.56 9.39 13.56 10.18V12.06H16.34L15.89 14.96H13.56V21.96A10 10 0 0 0 22 12.06C22 6.53 17.5 2.04 12 2.04Z"/>
+            </svg>
+          </span>
+
+          <!-- TikTok (not provided — greyed out) -->
+          <span class="social-item is-disabled" aria-label="TikTok not provided" aria-disabled="true" title="TikTok">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M16.6 5.82C15.92 5.04 15.55 4.04 15.55 3H12.46V15.4C12.43 16.07 12.14 16.71 11.65 17.17C11.16 17.63 10.52 17.88 9.85 17.88C8.4 17.88 7.2 16.69 7.2 15.22C7.2 13.45 8.9 12.13 10.66 12.68V9.52C7.21 9.06 4.1 11.74 4.1 15.22C4.1 18.55 6.86 21 9.84 21C13 21 15.55 18.44 15.55 15.22V9.01C16.81 9.91 18.31 10.39 19.86 10.39V7.3C19.86 7.3 17.98 7.39 16.6 5.82Z"/>
+            </svg>
+          </span>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <!-- Print button (hidden automatically when printing) -->
+  <button type="button" class="print-btn" id="printBtn">Print Card</button>
+
+  <script>
+    /* ============================================================
+       10. PHOTO FALLBACK — Show initials circle if image fails
+       ============================================================ */
+    (function () {
+      const photo = document.getElementById('profilePhoto');
+      const wrap = document.getElementById('photoWrap');
+
+      function showFallback() {
+        wrap.classList.add('is-fallback');
+      }
+
+      if (photo) {
+        photo.addEventListener('error', showFallback);
+        if (photo.complete && photo.naturalWidth === 0) {
+          showFallback();
+        }
+      }
+
+      /* ============================================================
+         11. PRINT BUTTON — Print just the card at true size
+         ============================================================ */
+      const printBtn = document.getElementById('printBtn');
+      if (printBtn) {
+        printBtn.addEventListener('click', function () {
+          window.print();
+        });
+      }
+
+      /* ============================================================
+         12. GENTLE 3D TILT — Respects prefers-reduced-motion
+         ============================================================ */
+      const card = document.getElementById('idCard');
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const maxTilt = 7; /* degrees */
+
+      if (card && !prefersReducedMotion) {
+        card.addEventListener('mousemove', function (e) {
+          const rect = card.getBoundingClientRect();
+          const x = (e.clientX - rect.left) / rect.width;   /* 0 to 1 */
+          const y = (e.clientY - rect.top) / rect.height;   /* 0 to 1 */
+
+          const rotateY = (x - 0.5) * (maxTilt * 2);
+          const rotateX = (0.5 - y) * (maxTilt * 2);
+
+          card.style.setProperty('--rx', rotateX.toFixed(2) + 'deg');
+          card.style.setProperty('--ry', rotateY.toFixed(2) + 'deg');
+          card.style.setProperty('--mx', (x * 100).toFixed(1) + '%');
+          card.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+        });
+
+        card.addEventListener('mouseleave', function () {
+          card.style.setProperty('--rx', '0deg');
+          card.style.setProperty('--ry', '0deg');
+          card.style.setProperty('--mx', '28%');
+          card.style.setProperty('--my', '20%');
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
